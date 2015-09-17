@@ -46,7 +46,7 @@ Darwin)
         # MINGW32_NT-*
         PATH_PREFIX=
     fi
-    SCRATCH=$PATH_PREFIX/d/src/tmp
+    SCRATCH=/tmp
     USER=$USERNAME
     OS='windows'
     CORES=$NUMBER_OF_PROCESSORS
@@ -114,9 +114,10 @@ commit_and_push()
     rm -rf $SCRATCH/prebuilts/$PROJ/
     mkdir -p $SCRATCH/prebuilts/$PROJ/
     cd $SCRATCH/prebuilts/$PROJ/
-    git clone persistent-https://googleplex-android.git.corp.google.com/platform/prebuilts/$PROJ/$OS-x86
+    git clone persistent-https://googleplex-android.git.corp.google.com/platform/prebuilts/$PROJ/$OS-x86 --no-checkout
     GIT_REPO="$SCRATCH/prebuilts/$PROJ/$OS-x86"
     cd $GIT_REPO
+    git checkout studio-master-dev
     git rm -r * || true  # ignore error caused by empty directory
     mv $INSTALL/* $GIT_REPO
     cp $SCRIPT_FILE $GIT_REPO
