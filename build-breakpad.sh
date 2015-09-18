@@ -41,18 +41,29 @@ git checkout $GYP_VER
 cd ..
 
 case "$OS" in
-	linux|darwin)
+	linux)
 		mkdir build
 		cd build
 		../sources/configure --prefix=/
 		make -j$CORES
 		make install DESTDIR=$INSTALL
+        ;;
+        darwin)
+                cd $RD/sources/src/tools/mac/dump_syms
+                xcodebuild -project dump_syms.xcodeproj -configuration Release -target dump_syms -sdk macosx10.9 GCC_VERSION= GCC_TREAT_WARNINGS_AS_ERRORS=no
+                mkdir $INSTALL/bin
+                cp build/Release/dump_syms $INSTALL/bin
 
-                if [ "$OS" = darwin ]; then
-                    cd $RD/sources/src/tools/mac/dump_syms
-                    xcodebuild -project dump_syms.xcodeproj -configuration Release -target dump_syms -sdk macosx10.9 GCC_VERSION= GCC_TREAT_WARNINGS_AS_ERRORS=no
-                    cp build/Release/dump_syms $INSTALL/bin
-                fi
+                cd $RD/sources/src/client/mac
+                xcodebuild -project Breakpad.xcodeproj -configuration Release -target Breakpad -sdk macosx10.9 GCC_VERSION=
+                install_name_tool -id @executable_path/../Breakpad.framework/Resources/breakpadUtilities.dylib build/Release/breakpadUtilities.dylib
+                install_name_tool -id @executable_path/../Breakpad.framework/Breakpad build/Release/Breakpad.framework/Breakpad
+                install_name_tool -change @executable_path/../Frameworks/Breakpad.framework/Resources/breakpadUtilities.dylib @executable_path/../Breakpad.framework/Resources/breakpadUtilities.dylib build/Release/Breakpad.framework/Breakpad
+                cp -r build/Release/Breakpad.framework $INSTALL
+
+		mkdir -p $INSTALL/include/breakpad
+		cd $RD/sources/src
+                rsync -av --include '*/' --include '*.h' --exclude '*' --prune-empty-dirs . $INSTALL/include/breakpad
 	;;
 	windows)
 		mkdir $INSTALL/Release $INSTALL/Debug
