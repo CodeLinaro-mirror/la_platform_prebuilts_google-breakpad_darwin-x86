@@ -117,7 +117,7 @@ commit_and_push()
     git clone persistent-https://googleplex-android.git.corp.google.com/platform/prebuilts/$PROJ/$OS-x86 --no-checkout
     GIT_REPO="$SCRATCH/prebuilts/$PROJ/$OS-x86"
     cd $GIT_REPO
-    git checkout studio-master-dev
+    git checkout lldb-master-dev
     git rm -r * || true  # ignore error caused by empty directory
     mv $INSTALL/* $GIT_REPO
     cp $SCRIPT_FILE $GIT_REPO

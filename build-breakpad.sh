@@ -17,9 +17,9 @@ build_and_install()
 }
 
 PROJ=google-breakpad
-VER=282996a9
+VER=cc7b69a8
 LSS_VER=92920301
-GYP_VER=1f374df9
+GYP_VER=265f495c
 
 MSVS=2013
 
@@ -49,24 +49,7 @@ case "$OS" in
 		make install DESTDIR=$INSTALL
         ;;
         darwin)
-                cd $RD/sources
-
-                # This is really finicky. If we end up needing to do things like these very often, we should create a source branch and maintain our changes there.
-                patch -p1 <<EOP
---- a/src/common/mac/macho_reader.cc
-+++ b/src/common/mac/macho_reader.cc
-@@ -481,7 +481,7 @@ bool Reader::WalkSegmentSections(const Segment &segment,
-       reporter_->SectionsMissing(segment.name);
-       return false;
-     }
--    if ((section.flags & SECTION_TYPE) == S_ZEROFILL) {
-+    if ((section.flags & SECTION_TYPE) == S_ZEROFILL || (section.flags & SECTION_TYPE) == S_THREAD_LOCAL_ZEROFILL) {
-       // Zero-fill sections have a size, but no contents.
-       section.contents.start = section.contents.end = NULL;
-     } else if (segment.contents.start == NULL &&
-EOP
-
-                cd src/tools/mac/dump_syms
+                cd $RD/sources/src/tools/mac/dump_syms
                 xcodebuild -project dump_syms.xcodeproj -configuration Release -target dump_syms -sdk macosx10.9 GCC_VERSION= GCC_TREAT_WARNINGS_AS_ERRORS=no
                 mkdir $INSTALL/bin
                 cp build/Release/dump_syms $INSTALL/bin
