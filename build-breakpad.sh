@@ -50,6 +50,7 @@ source $(dirname "$0")/build-common.sh build-common.sh
 git clone https://chromium.googlesource.com/breakpad/breakpad --no-checkout sources
 cd sources
 git checkout $VER
+git cherry-pick cc7b69a8 # can't just fast-forward yet, because one of the later changes breaks make install
 
 cd src/third_party
 git clone https://chromium.googlesource.com/linux-syscall-support --no-checkout lss
