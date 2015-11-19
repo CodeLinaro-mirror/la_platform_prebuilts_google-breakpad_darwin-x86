@@ -24,7 +24,9 @@
 # 4) cd $RD
 
 UNAME="$(uname)"
-SCRATCH=/tmp
+if [ -z "$BUILD_SCRATCH" ]; then
+    BUILD_SCRATCH=/tmp
+fi
 UPSTREAM=sso://googleplex-android/platform/prebuilts
 case "$UNAME" in
 Linux)
@@ -66,7 +68,7 @@ Darwin)
     ;;
 esac
 
-RD=$SCRATCH/$PROJ-$USER
+RD=$BUILD_SCRATCH/$PROJ-$USER
 INSTALL="$RD/install"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[1]}")" && pwd -P)"
@@ -109,19 +111,16 @@ commit_and_push()
 {
     BRANCH=lldb-master-dev
     # check into a local git clone
-    rm -rf $SCRATCH/prebuilts/$PROJ/
-    mkdir -p $SCRATCH/prebuilts/$PROJ/
-    cd $SCRATCH/prebuilts/$PROJ/
-    git clone $UPSTREAM/$PROJ/$OS-x86 -b $BRANCH
-    GIT_REPO="$SCRATCH/prebuilts/$PROJ/$OS-x86"
+    rm -rf $BUILD_SCRATCH/prebuilts/$PROJ/
+    GIT_REPO="$BUILD_SCRATCH/prebuilts/$PROJ/$OS-x86"
+    mkdir -p "$GIT_REPO"
     cd $GIT_REPO
     rm -rf *
     mv $INSTALL/* $GIT_REPO
     cp $SCRIPT_FILE $GIT_REPO
     cp $COMMON_FILE $GIT_REPO
 
-    git add .
-    git commit -m "Adding binaries for $INSTALL_VER"
+    zip -r --symlinks "$BUILD_SCRATCH/breakpad.zip" .
 
     # execute this command to upload
     #git push origin HEAD:refs/for/$BRANCH

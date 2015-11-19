@@ -13,13 +13,16 @@ build_and_install_MSVC()
 		project_switch="/Project $project"
 	fi
 
-	$RD/gyp/gyp --no-circular-check $solution.gyp
-	_CL_=/MDd devenv.com $solution.sln /Build Debug $project_switch
-	_CL_=/MD devenv.com $solution.sln /Build Release $project_switch
-	for build in Debug Release; do
-		find $build -name '*.exe' -exec cp -va -t $INSTALL/$build {} +
-		find $build -name '*.lib' -exec cp -va -t $INSTALL/$build {} +
-	done
+        $RD/gyp/gyp --no-circular-check --no-duplicate-basename-check $solution.gyp
+        (
+                export CL="/I \"$VS120COMNTOOLS\\..\\..\\DIA SDK\\include\""
+                _CL_="/MDd /WX-" devenv $solution.sln /Build Debug $project_switch
+                _CL_="/MD /WX-" devenv $solution.sln /Build Release $project_switch
+        )
+        for build in Debug Release; do
+                find $build -name '*.exe' -exec cp -va -t $INSTALL/$build {} +
+                find $build -name '*.lib' -exec cp -va -t $INSTALL/$build {} +
+        done
 }
 
 build_and_install_configure()
@@ -50,7 +53,15 @@ source $(dirname "$0")/build-common.sh build-common.sh
 git clone https://chromium.googlesource.com/breakpad/breakpad --no-checkout sources
 cd sources
 git checkout $VER
-git cherry-pick cc7b69a8 # can't just fast-forward yet, because one of the later changes breaks make install
+
+# This commit fixes dump_syms on mac. We can't just fast-forward to this commit
+# yet, one of the later commits breaks "make install" on linux.
+# TODO(labath): Fix make install upstream, so we can update properly here.
+git cherry-pick cc7b69a8
+
+# these patches make it possible to build minidump_stackwalk on windows
+# TODO(labath): Upstream these patches, so that we don't need to patch it locally
+git am "$SCRIPT_DIR/breakpad.patches"
 
 cd src/third_party
 git clone https://chromium.googlesource.com/linux-syscall-support --no-checkout lss
@@ -110,7 +121,10 @@ case "$OS" in
 		cd $RD/sources/src/tools/windows/symupload
 		build_and_install_MSVC symupload symupload
 
-		install_headers
+                cd $RD/sources/src/processor
+                build_and_install_MSVC processor minidump_stackwalk
+
+                install_headers
 	;;
 esac
 
