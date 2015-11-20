@@ -15,7 +15,7 @@ build_and_install_MSVC()
 
         $RD/gyp/gyp --no-circular-check --no-duplicate-basename-check $solution.gyp
         (
-                export CL="/I \"$VS120COMNTOOLS\\..\\..\\DIA SDK\\include\""
+                export CL="/DBPLOG_MINIMUM_SEVERITY=SEVERITY_ERROR \"$VS120COMNTOOLS\\..\\..\\DIA SDK\\include\""
                 _CL_="/MDd /WX-" devenv $solution.sln /Build Debug $project_switch
                 _CL_="/MD /WX-" devenv $solution.sln /Build Release $project_switch
         )
@@ -29,6 +29,9 @@ build_and_install_configure()
 {
         mkdir $RD/build
         cd $RD/build
+        local defines="-DBPLOG_MINIMUM_SEVERITY=SEVERITY_ERROR"
+        export CFLAGS="$CFLAGS $defines"
+        export CXXFLAGS="$CXXFLAGS $defines"
         ../sources/configure --prefix=/
         make -j$CORES
         make install-strip DESTDIR=$INSTALL
@@ -48,7 +51,7 @@ GYP_VER=265f495c
 
 MSVS=2013
 
-source $(dirname "$0")/build-common.sh build-common.sh
+source $(dirname "$0")/build-common.sh "$@"
 
 git clone https://chromium.googlesource.com/breakpad/breakpad --no-checkout sources
 cd sources
@@ -128,4 +131,4 @@ case "$OS" in
 	;;
 esac
 
-commit_and_push
+finalize_build
